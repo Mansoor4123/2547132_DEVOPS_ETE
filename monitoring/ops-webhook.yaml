@@ -1,0 +1,36 @@
+# Stands in for the operations team's notification channel: logs every alert it receives.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ops-webhook, namespace: monitoring}
+spec:
+  selector:
+    matchLabels: {app: ops-webhook}
+  template:
+    metadata:
+      labels: {app: ops-webhook}
+    spec:
+      containers:
+        - name: webhook
+          image: mansoor4123/cats-vs-dogs:1.1.0
+          command: [node, -e]
+          args:
+            - |
+              require('http').createServer((req, res) => {
+                let body = '';
+                req.on('data', d => body += d);
+                req.on('end', () => {
+                  for (const a of JSON.parse(body || '{"alerts":[]}').alerts)
+                    console.log(`${new Date().toISOString()} NOTIFY ops: [${a.status}] ${a.labels.alertname} (${a.labels.severity}) - ${a.annotations.summary}`);
+                  res.end('ok');
+                });
+              }).listen(8080);
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 96Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ops-webhook, namespace: monitoring}
+spec:
+  selector: {app: ops-webhook}
+  ports: [{port: 8080}]

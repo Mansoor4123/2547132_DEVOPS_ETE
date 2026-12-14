@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cats-vs-dogs-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: cats-vs-dogs
+      rules:
+        - alert: CatsAppDown
+          expr: kube_deployment_status_replicas_available{namespace="default",deployment="cats-vs-dogs"} < 1
+          for: 30s
+          labels: {severity: critical, team: ops}
+          annotations:
+            summary: Cats vs Dogs is unavailable
+            description: No pod of the deployment has been available for 30 seconds.
+        - alert: CatsHighCPU
+          expr: |
+            sum(rate(container_cpu_usage_seconds_total{namespace="default",pod=~"cats-vs-dogs-.*",container="app"}[1m]))
+            / sum(kube_pod_container_resource_limits{namespace="default",pod=~"cats-vs-dogs-.*",container="app",resource="cpu"}) > 0.6
+          for: 30s
+          labels: {severity: warning, team: ops}
+          annotations:
+            summary: Cats vs Dogs CPU usage is high
+            description: Pods are using more than 60% of their CPU limit.

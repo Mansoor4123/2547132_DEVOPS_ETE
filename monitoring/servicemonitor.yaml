@@ -1,0 +1,14 @@
+# Scrapes the application's own /metrics endpoint.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cats-vs-dogs
+  namespace: monitoring
+spec:
+  namespaceSelector: {matchNames: [default]}
+  selector:
+    matchLabels: {app: cats-vs-dogs}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s
