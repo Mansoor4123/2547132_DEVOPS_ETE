@@ -1,0 +1,57 @@
+name: CICD
+
+on:
+  push:
+    branches: [main]
+
+env:
+  IMAGE: mansoor4123/cats-vs-dogs
+  VERSION: 2.0.${{ github.run_number }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build --build-arg APP_VERSION=$VERSION -t $IMAGE:$VERSION .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name smoke -p 3000:3000 $IMAGE:$VERSION
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/healthz
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Push image
+        run: docker push $IMAGE:$VERSION
+
+  deploy:
+    needs: publish
+    runs-on: self-hosted
+    steps:
+      - name: Update the Kubernetes deployment
+        run: kubectl --context kind-cats set image deployment/cats-vs-dogs app=$IMAGE:$VERSION
+      - name: Wait for the rolling update
+        run: kubectl --context kind-cats rollout status deployment/cats-vs-dogs --timeout=180s
+      - name: Verify the running application
+        run: |
+          kubectl --context kind-cats get pods -l app=cats-vs-dogs -o 'custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image,STATUS:.status.phase'
+          curl --fail http://localhost:30500/healthz
