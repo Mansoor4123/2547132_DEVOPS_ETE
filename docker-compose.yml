@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    image: mansoor4123/cats-vs-dogs:1.0.0
+    ports:
+      - "8085:3000"
+    environment:
+      MONGO_HOST: mongo
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [catsnet]
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [catsnet]
+    restart: unless-stopped
+
+networks:
+  catsnet:
+
+volumes:
+  mongo-data:
