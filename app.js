@@ -37,7 +37,7 @@ function createApp(store = memoryStore()) {
       const v = await store.all();
       res.send(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
 <style>body{font-family:sans-serif;text-align:center;margin-top:60px}button{font-size:28px;padding:16px 40px;margin:10px;cursor:pointer}</style></head>
-<body><h1>${title}</h1>
+<body><h1>${title}</h1><p>Vote for your favourite pet!</p>
 <form method="post" action="/vote"><button name="option" value="cats">Cats: ${v.cats}</button><button name="option" value="dogs">Dogs: ${v.dogs}</button></form>
 <p>Version: <b>${version}</b></p><p>Served by: ${require('os').hostname()}</p>
 <p>Storage: ${store.name} | DB credential: ${process.env.DB_PASSWORD ? 'loaded from environment' : 'not set'}</p></body></html>`);
