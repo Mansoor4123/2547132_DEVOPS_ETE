@@ -1,0 +1,24 @@
+# Scheduled data cleanup: remove any record that is not a valid voting option.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vote-cleanup
+spec:
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: mongo:7
+              envFrom: [{secretRef: {name: cats-db}}]
+              command:
+                - sh
+                - -c
+                - >-
+                  mongosh "mongodb://$DB_USER:$DB_PASSWORD@mongo:27017/catsdogs?authSource=admin" --quiet --eval
+                  'print("removed invalid records: " + db.votes.deleteMany({_id: {$nin: ["cats", "dogs"]}}).deletedCount)'

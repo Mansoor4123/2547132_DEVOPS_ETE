@@ -1,0 +1,14 @@
+# One-time task: print a vote report from the running application.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vote-report
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: busybox:1.36
+          command: [sh, -c, 'echo "Vote report $(date)"; wget -qO- http://cats-vs-dogs/api/votes; echo']

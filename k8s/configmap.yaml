@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cats-config
+data:
+  APP_TITLE: "Cats vs Dogs - Kubernetes"
+  MONGO_HOST: "mongo"
